@@ -99,6 +99,31 @@ test('f abre el buscador, que encuentra por número y abre el chat', async () =>
   ui.unmount();
 });
 
+test('Ctrl+E abre los emojis, inserta el elegido y Backspace lo borra entero', async () => {
+  const { ui, client, calls, press } = setup();
+  await sleep(30);
+  client.emit('ready');
+  await sleep(60);
+  await press('\r');
+
+  await press('\x05'); // Ctrl+E
+  assert.match(ui.lastFrame(), /Emojis/);
+  await press('corazon');
+  await press('\r');
+  assert.match(ui.lastFrame(), /› 😍█/);
+
+  await press('\x05');
+  await press('\x1b[C'); // flecha derecha
+  await press('\r');
+  await press('\x05');
+  await press('corazon rojo');
+  await press('\r');
+  await press('\x7f'); // ❤️ son dos code points
+  await press('\r');
+  assert.deepEqual(calls.sent, [['ana@c.us', '😍🤣']]);
+  ui.unmount();
+});
+
 test('búsqueda por nombre sin acentos y por número', () => {
   const chats = [
     { id: 'a', name: 'José', phone: '5491112345678' },

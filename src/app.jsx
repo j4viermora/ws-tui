@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Text, useInput, useStdout } from 'ink';
 import qrcode from 'qrcode-terminal';
-import { bodyOf, chatIdOf, clock, messageLines, msgKey, isAudio, oneLine, searchChats, windowLines } from './format.js';
+import { searchEmojis } from './emojis.js';
+import { bodyOf, chatIdOf, clock, dropLast, messageLines, msgKey, isAudio, oneLine, searchChats, windowLines } from './format.js';
 
 const PAGE = 50;
 const SPEEDS = [1, 1.5, 2];
+const EMOJI_COLUMNS = 8;
 
 const toItem = (chat) => ({
   id: chat.id._serialized,
@@ -90,12 +92,40 @@ function SearchPopup({ query, results, index, phoneOf, width, height }) {
   );
 }
 
+function EmojiPopup({ query, results, index, width, height }) {
+  const size = Math.max(1, Math.min(6, height - 5));
+  const row = Math.floor(index / EMOJI_COLUMNS);
+  const rowCount = Math.ceil(results.length / EMOJI_COLUMNS);
+  const top = Math.max(0, Math.min(row - Math.floor(size / 2), rowCount - size));
+  return (
+    <Box width={width} height={height} alignItems="center" justifyContent="center">
+      <Box flexDirection="column" width={EMOJI_COLUMNS * 4 + 4} borderStyle="double" borderColor="green" paddingX={1}>
+        <Text bold>Emojis</Text>
+        <Text wrap="truncate-start">› {query}█</Text>
+        {Array.from({ length: Math.min(size, rowCount) }, (_, r) => (
+          <Box key={r}>
+            {results.slice((top + r) * EMOJI_COLUMNS, (top + r + 1) * EMOJI_COLUMNS).map((e, c) => (
+              <Box key={e.char} width={4}>
+                <Text inverse={(top + r) * EMOJI_COLUMNS + c === index}>{e.char}</Text>
+              </Box>
+            ))}
+          </Box>
+        ))}
+        <Text wrap="truncate" dimColor>
+          {results[index]?.words ?? 'Sin resultados'}
+        </Text>
+      </Box>
+    </Box>
+  );
+}
+
 export function App({ client, player, onQuit, onLogout }) {
   const { columns, rows } = useSize();
   const [status, setStatus] = useState({ name: 'starting' });
   const [chats, setChats] = useState([]);
   const [cursor, setCursor] = useState(0);
   const [search, setSearch] = useState(null); // popup: { query, cursor }
+  const [picker, setPicker] = useState(null); // popup de emojis: { query, cursor }
   const [, setPhonesLoaded] = useState(0);
   const phones = useRef(new Map());
   const [open, setOpen] = useState(null); // { id, name, isGroup, messages, loading }
@@ -348,11 +378,33 @@ export function App({ client, player, onQuit, onLogout }) {
       return setSearch((s) => ({ ...s, cursor: Math.max(0, Math.min(results.length - 1, resultIndex + 1)) }));
     }
     if (key.backspace || key.delete) {
-      return setSearch((s) => ({ query: Array.from(s.query).slice(0, -1).join(''), cursor: 0 }));
+      return setSearch((s) => ({ query: dropLast(s.query), cursor: 0 }));
     }
     if (key.ctrl && input === 'u') return setSearch({ query: '', cursor: 0 });
     if (input && !key.ctrl && !key.meta && !key.tab) {
       setSearch((s) => ({ query: s.query + oneLine(input), cursor: 0 }));
+    }
+  }
+
+  const emojis = picker ? searchEmojis(picker.query) : [];
+  const emojiIndex = Math.min(picker?.cursor ?? 0, Math.max(0, emojis.length - 1));
+
+  function pickerInput(input, key) {
+    if (key.escape) return setPicker(null);
+    if (key.return) {
+      if (!emojis[emojiIndex]) return;
+      setDraft((d) => d + emojis[emojiIndex].char);
+      return setPicker(null);
+    }
+    const step = key.leftArrow ? -1 : key.rightArrow ? 1 : key.upArrow ? -EMOJI_COLUMNS : key.downArrow ? EMOJI_COLUMNS : 0;
+    if (step) {
+      const next = Math.max(0, Math.min(emojis.length - 1, emojiIndex + step));
+      return setPicker((p) => ({ ...p, cursor: next }));
+    }
+    if (key.backspace || key.delete) return setPicker((p) => ({ query: dropLast(p.query), cursor: 0 }));
+    if (key.ctrl && input === 'u') return setPicker({ query: '', cursor: 0 });
+    if (input && !key.ctrl && !key.meta && !key.tab) {
+      setPicker((p) => ({ query: p.query + oneLine(input), cursor: 0 }));
     }
   }
 
@@ -363,6 +415,7 @@ export function App({ client, player, onQuit, onLogout }) {
       return;
     }
     if (search) return searchInput(input, key);
+    if (picker) return pickerInput(input, key);
     if (key.ctrl && input === 'f') return openSearch();
     if (key.ctrl && input === 's') {
       player.stop();
@@ -371,6 +424,7 @@ export function App({ client, player, onQuit, onLogout }) {
     if (key.tab) return cycleSpeed();
 
     if (open) {
+      if (key.ctrl && input === 'e') return setPicker({ query: '', cursor: 0 });
       if (key.escape) return selected ? setSelected(null) : closeChat();
       if (key.upArrow) return moveSelection(-1);
       if (key.downArrow) return moveSelection(1);
@@ -382,7 +436,7 @@ export function App({ client, player, onQuit, onLogout }) {
         if (target && isAudio(target)) toggleAudio(target);
         return;
       }
-      if (key.backspace || key.delete) return setDraft((d) => Array.from(d).slice(0, -1).join(''));
+      if (key.backspace || key.delete) return setDraft(dropLast);
       if (key.ctrl && input === 'u') return setDraft('');
       if (input && !key.ctrl && !key.meta) setDraft((d) => d + oneLine(input));
       return;
@@ -438,10 +492,12 @@ export function App({ client, player, onQuit, onLogout }) {
 
   const help = search
     ? '↑↓ elegir · Enter abrir · Esc cerrar'
+    : picker
+    ? '←↑↓→ elegir · escribí para buscar · Enter insertar · Esc cerrar'
     : confirmLogout
     ? 'Apretá L otra vez para desvincular este dispositivo (vas a tener que escanear el QR de nuevo)'
     : open
-      ? `↑↓ elegir · Enter enviar/escuchar · Tab ${speed}x · Ctrl+F buscar · Ctrl+S cortar audio · Esc volver`
+      ? `↑↓ elegir · Enter enviar/escuchar · Tab ${speed}x · Ctrl+E emojis · Ctrl+F buscar · Ctrl+S cortar audio · Esc volver`
       : `↑↓/jk mover · Enter abrir · f buscar · r recargar · Tab ${speed}x · L desvincular · q salir`;
 
   return (
@@ -455,6 +511,8 @@ export function App({ client, player, onQuit, onLogout }) {
           width={columns}
           height={bodyHeight}
         />
+      ) : picker ? (
+        <EmojiPopup query={picker.query} results={emojis} index={emojiIndex} width={columns} height={bodyHeight} />
       ) : (
       <Box height={bodyHeight}>
         <Box flexDirection="column" width={listWidth} borderStyle="round" borderColor={open ? 'gray' : 'green'} paddingX={1} overflow="hidden">

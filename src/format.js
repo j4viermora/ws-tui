@@ -10,7 +10,7 @@ export const clean = (text = '') =>
 
 export const oneLine = (text) => clean(text).replace(/\n+/g, ' ');
 
-const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Filtra chats por nombre (sin importar acentos) o por número de teléfono. */
 export function searchChats(chats, query, phones) {
@@ -22,6 +22,11 @@ export function searchChats(chats, query, phones) {
     (c) => fold(c.name).includes(text) || (digits && !c.isGroup && phones(c)?.includes(digits)),
   );
 }
+
+const graphemes = new Intl.Segmenter();
+
+/** Borra el último carácter visible: un emoji puede ocupar varios code points. */
+export const dropLast = (text) => Array.from(graphemes.segment(text), (g) => g.segment).slice(0, -1).join('');
 
 export const msgKey = (m) => m.id._serialized ?? m.id.id;
 

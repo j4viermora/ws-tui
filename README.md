@@ -44,6 +44,7 @@ Cuando salga una versión con ambos arreglos, actualizá la dependencia y borrá
 | Lista | `L` dos veces | Desvincular (borra la sesión) |
 | Lista | `q` | Salir |
 | Chat | escribir + `Enter` | Enviar |
+| Chat | `Ctrl+E` | Elegir un emoji |
 | Chat | `↑` `↓` | Elegir un mensaje; arriba de todo carga más viejos |
 | Chat | `Enter` (sin texto) | Escuchar o cortar el audio elegido (sin elegir: el último) |
 | Chat | `Esc` | Soltar la selección / volver a la lista |

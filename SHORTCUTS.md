@@ -49,6 +49,16 @@ Se abre con `f` desde la lista, o con `Ctrl+F` desde un chat.
 | Escribir + `Enter` | Enviar el mensaje |
 | `Backspace` | Borrar un carácter |
 | `Ctrl+U` | Borrar todo lo escrito |
+| `Ctrl+E` | Abrir el selector de emojis |
+
+### Selector de emojis (popup)
+
+| Tecla | Acción |
+| --- | --- |
+| Escribir | Buscar en castellano (`risa`, `mate`, `corazon`) |
+| `←` `↑` `↓` `→` | Moverte por la grilla |
+| `Enter` | Insertar el emoji en el mensaje |
+| `Esc` | Cerrar sin insertar |
 
 ### Moverte por los mensajes
 
