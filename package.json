@@ -1,0 +1,26 @@
+{
+  "name": "ws-tui",
+  "version": "1.0.0",
+  "description": "WhatsApp en la terminal",
+  "scripts": {
+    "test": "tsx --test test/*.test.jsx",
+    "start": "tsx src/index.jsx",
+    "postinstall": "patch-package"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "ink": "^8.0.0",
+    "patch-package": "^8.0.1",
+    "qrcode-terminal": "^0.12.0",
+    "react": "^19.3.1",
+    "string-width": "^9.0.0",
+    "tsx": "^4.23.16",
+    "whatsapp-web.js": "1.34.8",
+    "wrap-ansi": "^10.0.2"
+  },
+  "devDependencies": {
+    "ink-testing-library": "^4.0.0"
+  }
+}

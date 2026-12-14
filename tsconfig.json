@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "jsx": "react-jsx", "allowJs": true, "module": "nodenext", "target": "es2023" },
+  "include": ["src", "test"]
+}
