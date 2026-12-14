@@ -40,6 +40,7 @@ Cuando salga una versión con ambos arreglos, actualizá la dependencia y borrá
 | Lista | `↑` `↓` o `k` `j`, `Enter` | Elegir y abrir un chat |
 | Lista | `f` (o `/`) | Buscar chat por nombre o número |
 | Chat | `Ctrl+F` | Buscar chat por nombre o número |
+| Lista | `d` dos veces | Eliminar el chat elegido (en tus dispositivos) |
 | Lista | `r` | Recargar chats |
 | Lista | `L` dos veces | Desvincular (borra la sesión) |
 | Lista | `q` | Salir |

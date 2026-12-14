@@ -137,6 +137,7 @@ export function App({ client, player, onQuit, onLogout }) {
   const [incoming, setIncoming] = useState(null); // aviso de mensaje nuevo en otro chat
   const { stdout } = useStdout();
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null); // id del chat a borrar, si falta confirmar
   const openId = useRef(null);
   const limit = useRef(PAGE);
   const names = useRef(new Map());
@@ -191,8 +192,23 @@ export function App({ client, player, onQuit, onLogout }) {
 
   function openSearch() {
     setConfirmLogout(false);
+    setConfirmDelete(null);
     setSearch({ query: '', cursor: 0 });
     loadPhones();
+  }
+
+  // Borra el chat en WhatsApp (en todos tus dispositivos). El resto de la conversación lo conserva.
+  async function removeChat(item) {
+    setConfirmDelete(null);
+    try {
+      const ok = await item.chat.delete();
+      if (ok === false) throw new Error('WhatsApp no confirmó el borrado');
+      known.current.delete(item.id);
+      setChats((list) => list.filter((c) => c.id !== item.id));
+      setNotice(`Eliminé «${item.name}»`);
+    } catch (error) {
+      fail('No pude eliminar el chat')(error);
+    }
   }
 
   function openChat(item) {
@@ -218,12 +234,25 @@ export function App({ client, player, onQuit, onLogout }) {
   }
 
   // Suena la campana de la terminal y deja un aviso abajo. Los silenciados no molestan.
+  function ring(text, forMs) {
+    setIncoming({ text, for: forMs });
+    if (stdout.isTTY) stdout.write('\x07');
+  }
+
   function announce(id, m) {
     const item = chats.find((c) => c.id === id);
     if (item?.muted) return;
     const name = item?.name ?? oneLine(m._data?.notifyName || id.split('@')[0]);
-    setIncoming({ text: `● Mensaje nuevo de ${name}: ${oneLine(bodyOf(m))}` });
-    if (stdout.isTTY) stdout.write('\x07');
+    ring(`● Mensaje nuevo de ${name}: ${oneLine(bodyOf(m))}`);
+  }
+
+  // Una llamada no aparece en el chat: el aviso queda un rato, mientras suena el teléfono.
+  function onCall(call) {
+    if (!call || call.fromMe || !call.from) return;
+    const item = chats.find((c) => c.id === call.from);
+    const name = item?.name || (call.from.endsWith('@c.us') ? `+${call.from.split('@')[0]}` : '');
+    const via = call.isVideo ? ' por video' : '';
+    ring(name ? `● Che, te están llamando${via}: ${name}` : `● Che, te están llamando${via}`, 20_000);
   }
 
   function onMessage(m) {
@@ -268,6 +297,7 @@ export function App({ client, player, onQuit, onLogout }) {
     },
     disconnected: (reason) => setStatus({ name: 'error', message: `WhatsApp se desconectó: ${reason}` }),
     message_create: onMessage,
+    call: onCall,
     message_ack: (m, ack) =>
       setOpen((o) => {
         const found = o?.messages.find((x) => msgKey(x) === msgKey(m));
@@ -357,7 +387,7 @@ export function App({ client, player, onQuit, onLogout }) {
 
   useEffect(() => {
     if (!incoming) return;
-    const timer = setTimeout(() => setIncoming(null), 8000);
+    const timer = setTimeout(() => setIncoming(null), incoming.for ?? 8000);
     return () => clearTimeout(timer);
   }, [incoming]);
 
@@ -442,6 +472,7 @@ export function App({ client, player, onQuit, onLogout }) {
       return;
     }
 
+    if (input !== 'd') setConfirmDelete(null);
     if (key.upArrow || input === 'k') return setCursor(Math.max(0, index - 1));
     if (key.downArrow || input === 'j') return setCursor(Math.min(chats.length - 1, index + 1));
     if (key.return) return chats[index] && openChat(chats[index]);
@@ -452,6 +483,12 @@ export function App({ client, player, onQuit, onLogout }) {
     if (input === 'L') {
       if (confirmLogout) return onLogout();
       setConfirmLogout(true);
+    }
+    if (input === 'd') {
+      const item = chats[index];
+      if (!item) return;
+      if (confirmDelete === item.id) return void removeChat(item);
+      setConfirmDelete(item.id);
     }
   });
 
@@ -490,15 +527,18 @@ export function App({ client, player, onQuit, onLogout }) {
       )
     : [];
 
+  const pendingDelete = confirmDelete ? chats.find((c) => c.id === confirmDelete) : null;
   const help = search
     ? '↑↓ elegir · Enter abrir · Esc cerrar'
     : picker
     ? '←↑↓→ elegir · escribí para buscar · Enter insertar · Esc cerrar'
     : confirmLogout
     ? 'Apretá L otra vez para desvincular este dispositivo (vas a tener que escanear el QR de nuevo)'
+    : pendingDelete
+      ? `Apretá d otra vez para eliminar «${pendingDelete.name}» (se borra en tus dispositivos; el resto lo conserva)`
     : open
       ? `↑↓ elegir · Enter enviar/escuchar · Tab ${speed}x · Ctrl+E emojis · Ctrl+F buscar · Ctrl+S cortar audio · Esc volver`
-      : `↑↓/jk mover · Enter abrir · f buscar · r recargar · Tab ${speed}x · L desvincular · q salir`;
+      : `↑↓/jk mover · Enter abrir · f buscar · d eliminar · r recargar · Tab ${speed}x · L desvincular · q salir`;
 
   return (
     <Box flexDirection="column" width={columns} height={height}>
@@ -558,12 +598,12 @@ export function App({ client, player, onQuit, onLogout }) {
         </Box>
       </Box>
       )}
-      {incoming && !notice && !confirmLogout ? (
+      {incoming && !notice && !confirmLogout && !pendingDelete ? (
         <Text wrap="truncate" color="black" backgroundColor="green">
           {incoming.text}
         </Text>
       ) : (
-        <Text wrap="truncate" color={notice || confirmLogout ? 'yellow' : undefined} dimColor={!notice && !confirmLogout}>
+        <Text wrap="truncate" color={notice || confirmLogout || pendingDelete ? 'yellow' : undefined} dimColor={!notice && !confirmLogout && !pendingDelete}>
           {notice || help}
         </Text>
       )}

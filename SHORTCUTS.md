@@ -19,6 +19,7 @@
 | `↑` / `↓` o `k` / `j` | Moverte entre chats |
 | `Enter` | Abrir el chat |
 | `f` o `/` | Abrir el buscador de chats |
+| `d` (dos veces) | Eliminar el chat elegido. Se borra en tus dispositivos; las otras personas lo conservan |
 | `r` | Recargar los chats |
 | `Tab` | Cambiar la velocidad de audio (1x → 1.5x → 2x) |
 | `Ctrl+S` | Cortar el audio |

@@ -173,6 +173,91 @@ test('un mensaje en otro chat se avisa y se cuenta como sin leer', async () => {
   ui.unmount();
 });
 
+test('una llamada avisa quién llama; una saliente no', async () => {
+  const { ui, client } = setup();
+  const make = (id, name) => ({ id: { _serialized: id }, name, unreadCount: 0, timestamp: 1 });
+  client.getChats = async () => [make('ana@c.us', 'Ana')];
+  await sleep(30);
+  client.emit('ready');
+  await sleep(60);
+
+  client.emit('call', { from: 'ana@c.us', fromMe: true });
+  await sleep(60);
+  assert.doesNotMatch(ui.lastFrame(), /llamando/);
+
+  client.emit('call', { from: 'ana@c.us', fromMe: false, isVideo: true });
+  await sleep(60);
+  assert.match(ui.lastFrame(), /● Che, te están llamando por video: Ana/);
+
+  client.emit('call', { from: '5491112345678@c.us', fromMe: false });
+  await sleep(60);
+  assert.match(ui.lastFrame(), /● Che, te están llamando: \+5491112345678/);
+  ui.unmount();
+});
+
+test('d dos veces elimina el chat elegido; moverse cancela la confirmación', async () => {
+  const { ui, client, press } = setup();
+  const deleted = [];
+  const make = (id, name) => ({
+    id: { _serialized: id },
+    name,
+    unreadCount: 0,
+    timestamp: 1,
+    delete: async () => {
+      deleted.push(id);
+      return true;
+    },
+    fetchMessages: async () => [],
+    sendSeen: async () => {},
+  });
+  client.getChats = async () => [make('ana@c.us', 'Ana'), make('beto@c.us', 'Beto')];
+  await sleep(30);
+  client.emit('ready');
+  await sleep(60);
+
+  await press('d');
+  assert.match(ui.lastFrame(), /eliminar «Ana»/);
+  assert.deepEqual(deleted, []);
+  await press('j');
+  await press('d');
+  assert.match(ui.lastFrame(), /eliminar «Beto»/);
+  assert.deepEqual(deleted, []);
+  await press('d');
+  await sleep(30);
+  assert.deepEqual(deleted, ['beto@c.us']);
+  assert.match(ui.lastFrame(), /Eliminé «Beto»/);
+  assert.doesNotMatch(ui.lastFrame(), /│ Beto/);
+  assert.match(ui.lastFrame(), /Ana/);
+
+  await press('\r');
+  await press('d');
+  assert.match(ui.lastFrame(), /› d█/);
+  assert.deepEqual(deleted, ['beto@c.us']);
+  ui.unmount();
+});
+
+test('si WhatsApp no borra el chat, sigue en la lista', async () => {
+  const { ui, client, press } = setup();
+  client.getChats = async () => [
+    {
+      id: { _serialized: 'ana@c.us' },
+      name: 'Ana',
+      unreadCount: 0,
+      timestamp: 1,
+      delete: async () => false,
+    },
+  ];
+  await sleep(30);
+  client.emit('ready');
+  await sleep(60);
+  await press('d');
+  await press('d');
+  await sleep(30);
+  assert.match(ui.lastFrame(), /No pude eliminar el chat/);
+  assert.match(ui.lastFrame(), /Ana/);
+  ui.unmount();
+});
+
 test('j y k mueven la lista, y dentro del chat se escriben', async () => {
   const { ui, client, press } = setup();
   const make = (id, name) => ({ id: { _serialized: id }, name, unreadCount: 0, timestamp: 1, fetchMessages: async () => [], sendSeen: async () => {} });
