@@ -37,7 +37,7 @@ Cuando salga una versión con ambos arreglos, actualizá la dependencia y borrá
 
 | Dónde | Tecla | Acción |
 | --- | --- | --- |
-| Lista | `↑` `↓`, `Enter` | Elegir y abrir un chat |
+| Lista | `↑` `↓` o `k` `j`, `Enter` | Elegir y abrir un chat |
 | Lista | `f` (o `/`) | Buscar chat por nombre o número |
 | Chat | `Ctrl+F` | Buscar chat por nombre o número |
 | Lista | `r` | Recargar chats |

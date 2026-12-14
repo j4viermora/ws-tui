@@ -16,7 +16,7 @@
 
 | Tecla | Acción |
 | --- | --- |
-| `↑` / `↓` | Moverte entre chats |
+| `↑` / `↓` o `k` / `j` | Moverte entre chats |
 | `Enter` | Abrir el chat |
 | `f` o `/` | Abrir el buscador de chats |
 | `r` | Recargar los chats |

@@ -148,6 +148,24 @@ test('un mensaje en otro chat se avisa y se cuenta como sin leer', async () => {
   ui.unmount();
 });
 
+test('j y k mueven la lista, y dentro del chat se escriben', async () => {
+  const { ui, client, press } = setup();
+  const make = (id, name) => ({ id: { _serialized: id }, name, unreadCount: 0, timestamp: 1, fetchMessages: async () => [], sendSeen: async () => {} });
+  client.getChats = async () => [make('ana@c.us', 'Ana'), make('beto@c.us', 'Beto')];
+  await sleep(30);
+  client.emit('ready');
+  await sleep(60);
+  await press('j');
+  await press('j'); // en el último se queda
+  await press('k');
+  await press('j');
+  await press('\r');
+  await press('jk');
+  assert.match(ui.lastFrame(), /│ Beto/);
+  assert.match(ui.lastFrame(), /› jk█/);
+  ui.unmount();
+});
+
 test('el texto ajeno no puede meter secuencias de escape', () => {
   assert.equal(clean('a\x1b[2Jb\x07c'), 'a[2Jbc');
   assert.equal(bodyOf(msg('x', { type: 'sticker', body: 'base64…' })), '[sticker]');

@@ -388,8 +388,8 @@ export function App({ client, player, onQuit, onLogout }) {
       return;
     }
 
-    if (key.upArrow) return setCursor(Math.max(0, index - 1));
-    if (key.downArrow) return setCursor(Math.min(chats.length - 1, index + 1));
+    if (key.upArrow || input === 'k') return setCursor(Math.max(0, index - 1));
+    if (key.downArrow || input === 'j') return setCursor(Math.min(chats.length - 1, index + 1));
     if (key.return) return chats[index] && openChat(chats[index]);
     if (input !== 'L') setConfirmLogout(false);
     if (input === 'f' || input === '/') return openSearch();
@@ -442,7 +442,7 @@ export function App({ client, player, onQuit, onLogout }) {
     ? 'Apretá L otra vez para desvincular este dispositivo (vas a tener que escanear el QR de nuevo)'
     : open
       ? `↑↓ elegir · Enter enviar/escuchar · Tab ${speed}x · Ctrl+F buscar · Ctrl+S cortar audio · Esc volver`
-      : `↑↓ mover · Enter abrir · f buscar · r recargar · Tab ${speed}x · L desvincular · q salir`;
+      : `↑↓/jk mover · Enter abrir · f buscar · r recargar · Tab ${speed}x · L desvincular · q salir`;
 
   return (
     <Box flexDirection="column" width={columns} height={height}>
